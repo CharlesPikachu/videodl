@@ -7,6 +7,7 @@ WeChat Official Account (微信公众号):
     Charles的皮卡丘
 '''
 import os
+import sys
 import shutil
 import logging
 import collections.abc
@@ -23,7 +24,11 @@ class LoggerHandle():
     appname, appauthor = 'videodl', 'zcjin'
     os.makedirs((log_dir := user_log_dir(appname=appname, appauthor=appauthor)), exist_ok=True)
     log_file_path = os.path.join(log_dir, "videodl.log")
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s", handlers=[logging.FileHandler(log_file_path, encoding="utf-8"), logging.StreamHandler()])
+    stdout_handler = logging.StreamHandler(sys.stdout)
+    stdout_handler.addFilter(lambda record: record.levelno < logging.ERROR)
+    stderr_handler = logging.StreamHandler()
+    stderr_handler.setLevel(logging.ERROR)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s", handlers=[logging.FileHandler(log_file_path, encoding="utf-8"), stdout_handler, stderr_handler])
     '''log'''
     @staticmethod
     def log(level, message): logging.getLogger(LoggerHandle.appname).log(level, str(message))
