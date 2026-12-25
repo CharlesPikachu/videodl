@@ -167,12 +167,17 @@ class FFmpegCommandFactory:
 
 '''MergeCCTVTsFilesFFmpegCommand'''
 class MergeCCTVTsFilesFFmpegCommand(FFmpegCommandFactory):
+    '''passthroughargs'''
+    def passthroughargs(self) -> tuple[str, str]:
+        # -fps_mode was added in FFmpeg 5.1, and newer versions no longer support -vsync
+        result = subprocess.run([self.executable, "-hide_banner", "-h", "full"], capture_output=True)
+        return ("-fps_mode", "passthrough") if b"-fps_mode" in result.stdout else ("-vsync", "0")
     '''build'''
     def build(self, video_info: VideoInfo, ts_work_dir: str, mods: Optional[ModType] = None) -> list[str]:
         txt_file, output_file = os.path.join(ts_work_dir, f"{video_info.identifier}.txt"), video_info.save_path
         builder = (
             self.newbuilder().flag("-y").opt("-fflags", "+genpts").opt("-f", "concat").opt("-safe", "0").opt("-i", txt_file).opt("-avoid_negative_ts", "make_zero").opt("-map", "0:v:0").opt("-map", "0:a?")
-            .opt("-c:v", "libx264").opt("-preset", "veryfast").opt("-crf", "16").opt("-pix_fmt", "yuv420p").opt("-c:a", "copy").opt("-movflags", "+faststart").opt("-vsync", "0").positional(output_file)
+            .opt("-c:v", "libx264").opt("-preset", "veryfast").opt("-crf", "16").opt("-pix_fmt", "yuv420p").opt("-c:a", "copy").opt("-movflags", "+faststart").opt(*self.passthroughargs()).positional(output_file)
         )
         self.applymods(builder, mods)
         return builder.tolist()
